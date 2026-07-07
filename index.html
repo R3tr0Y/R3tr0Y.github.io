@@ -210,7 +210,7 @@
               <span class="post-meta-item-text">Posted on</span>
               
 
-              <time title="Created: 2026-07-07 10:24:44 / Modified: 10:29:54" itemprop="dateCreated datePublished" datetime="2026-07-07T10:24:44+08:00">2026-07-07</time>
+              <time title="Created: 2026-07-07 10:24:44 / Modified: 10:48:04" itemprop="dateCreated datePublished" datetime="2026-07-07T10:24:44+08:00">2026-07-07</time>
             </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -247,62 +247,15 @@
     <div class="post-body" itemprop="articleBody">
 
       
-          <h1 id="pwn-format"><a href="#pwn-format" class="headerlink" title="pwn format"></a>pwn format</h1><h2 id="漏洞成因"><a href="#漏洞成因" class="headerlink" title="漏洞成因"></a>漏洞成因</h2><p>格式化字符串（Format String）漏洞是 pwn 题中的经典类型。它的核心成因通常是程序中直接将用户输入作为格式化字符串参数传给了 printf、sprintf、fprintf 等函数，例如：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 漏洞代码</span></span><br><span class="line"><span class="built_in">printf</span>(user_input); </span><br><span class="line"></span><br><span class="line"><span class="comment">// 正确代码</span></span><br><span class="line"><span class="built_in">printf</span>(<span class="string">&quot;%s&quot;</span>, user_input);</span><br></pre></td></tr></table></figure>
-
-<p>当程序这样写时，如果我们输入格式化占位符（如 %p, %x, %n），printf 就会误把栈上的数据当作参数来解析，从而导致任意内存读取或任意内存写入。</p>
-<h2 id="解题技巧"><a href="#解题技巧" class="headerlink" title="解题技巧"></a>解题技巧</h2><h3 id="确定偏移量（Offset）"><a href="#确定偏移量（Offset）" class="headerlink" title="确定偏移量（Offset）"></a>确定偏移量（Offset）</h3><p>做题的第一步，是找出你的输入数据在 <code>printf</code> 函数栈上的<strong>第几个参数位置</strong>。</p>
-<ul>
-<li><strong>测试方法：</strong> 输入一串标志性字符（如 <code>AAAA</code> 或 <code>A</code> 的 ASCII 码 <code>0x41414141</code>），后面接一串 <code>%p</code>。</li>
-<li><strong>示例输入：</strong> <code>AAAA.%p.%p.%p.%p.%p.%p.%p.%p</code></li>
-<li><strong>观察输出：</strong> 寻找输出中哪一个位置出现了 <code>0x41414141</code>（64位系统下是 <code>0x4141414141414141</code>，或者是指向它的指针）。</li>
-<li><strong>快捷定位：</strong> 如果算出来是第 6 个位置，后续可以用 <code>%6$p</code> 直接打印该位置的值，不用写一长串 <code>%p</code>。</li>
-</ul>
-<h3 id="任意内存读取（Leak-信息）"><a href="#任意内存读取（Leak-信息）" class="headerlink" title="任意内存读取（Leak 信息）"></a>任意内存读取（Leak 信息）</h3><p>有了偏移量后，我们可以利用 <code>%s</code> 或 <code>%p</code> 来泄露敏感信息，从而绕过安全防护。</p>
-<ol>
-<li><p>泄露 Canary 或 libc 地址</p>
-<ul>
-<li><p><strong>绕过 Canary：</strong> Canary 通常存在于栈上固定位置。找到对应的偏移量后，用 <code>%X$p</code>（X为偏移量）就可以直接读出 Canary 的值，防止本地溢出时触发报错。</p>
-</li>
-<li><p><strong>泄露 libc 基地址（绕过 ASLR）：</strong> 栈上通常会残留 <code>__libc_start_main</code> 或其他 libc 函数的返回地址。通过 <code>%X$p</code> 读出这个地址，减去它在 libc 中的固定偏移，就能算出 libc 的基地址，进而拿到 <code>system</code> 函数和 <code>/bin/sh</code> 的地址。</p>
-</li>
-</ul>
-</li>
-<li><p>任意地址读取</p>
-<p>如果你想读取一个已知明文地址 <code>0xabcdef00</code> 的内容：</p>
-<ul>
-<li><strong>构造 Payload：</strong> <code>[目标地址] + %Offset$s</code></li>
-<li><code>printf</code> 解析到 <code>%Offset$s</code> 时，会把前面的 <code>目标地址</code> 当作指针，并打印出该指针指向的字符串内容。</li>
-</ul>
-</li>
-</ol>
-<h3 id="任意内存写入（Modify-数据）"><a href="#任意内存写入（Modify-数据）" class="headerlink" title="任意内存写入（Modify 数据）"></a>任意内存写入（Modify 数据）</h3><p>这是格式化字符串威力最大的地方，主要利用 <strong><code>%n</code></strong> 占位符。</p>
-<blockquote>
-<p><strong>关键原理：</strong> <code>%n</code> 不打印任何东西，而是把<strong>前面已经打印的字符总数</strong>，写入到对应的指针变量中。</p>
-</blockquote>
-<p>由于 <code>%n</code> 一次性写入 4 字节，数值太大（比如要写一个地址 <code>0x08049000</code>，需要打印几千万个字符，会导致网络超时或程序崩溃），所以实际打 payload 时通常用：</p>
-<ul>
-<li><code>%hn</code>：写入 2 字节（short）</li>
-<li><code>%hhn</code>：写入 1 字节（char）</li>
-</ul>
-<h4 id="常用修改目标"><a href="#常用修改目标" class="headerlink" title="常用修改目标"></a>常用修改目标</h4><ol>
-<li><strong>修改 GOT 表（最常见）：</strong> 将某个常用函数（如 <code>puts</code> 或 <code>printf</code> 自身）的 GOT 表地址，修改为 <code>system</code> 函数的地址。下一次程序调用 <code>puts(input)</code> 时，实际上执行的就是 <code>system(input)</code>。</li>
-<li><strong>修改返回地址：</strong> 修改栈上的返回地址（Return Address），直接劫持控制流到后门函数或 ROP 链。</li>
-<li><strong>修改全局变量：</strong> 有些题目会检查一个 <code>flag</code> 变量是否等于某个特定值，直接用 <code>%n</code> 把它改成目标值即可。</li>
-</ol>
-<h3 id="自动化原理解题：使用-pwntools"><a href="#自动化原理解题：使用-pwntools" class="headerlink" title="自动化原理解题：使用 pwntools"></a>自动化原理解题：使用 pwntools</h3><p>手动去算 <code>%hn</code> 需要多少个字符非常痛苦，好在 <code>pwntools</code> 提供了强大的自动化工具 <strong><code>fmtstr_payload</code></strong>。</p>
-<p>模板：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br><span class="line"></span><br><span class="line"><span class="comment"># p = process(&#x27;./pwn_me&#x27;)</span></span><br><span class="line">p = remote(<span class="string">&#x27;remote_ip&#x27;</span>, remote_port)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 假设通过第一步测试，确定格式化字符串的偏移量是 6</span></span><br><span class="line">offset = <span class="number">6</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 假设我们泄露了 libc，算出了 system 的地址和 printf 的 GOT 地址</span></span><br><span class="line">printf_got = <span class="number">0x804a010</span>   <span class="comment"># 目标修改地址</span></span><br><span class="line">system_addr = <span class="number">0x8048400</span>  <span class="comment"># 想要写入的值</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 使用 pwntools 自动生成修改 GOT 表的 payload</span></span><br><span class="line"><span class="comment"># 作用：将 printf_got 的内容修改为 system_addr</span></span><br><span class="line">payload = fmtstr_payload(offset, &#123;printf_got: system_addr&#125;)</span><br><span class="line"></span><br><span class="line">p.sendline(payload)</span><br><span class="line">p.interactive()</span><br></pre></td></tr></table></figure>
-
-
-
-<h2 id="总结做题思维导图"><a href="#总结做题思维导图" class="headerlink" title="总结做题思维导图"></a>总结做题思维导图</h2><ol>
-<li><strong>Checksec：</strong> 看程序开启了什么保护（如果是 Full RELRO，则无法修改 GOT 表，需要考虑修改栈上的返回地址或 <code>__malloc_hook</code>）。</li>
-<li><strong>找偏移：</strong> 传入 <code>AAAA</code> 确定输入点在栈上的位置。</li>
-<li><strong>Leak 地址：</strong> 打印出 Canary 和 libc 地址，计算出真实函数的绝对地址。</li>
-<li><strong>改写劫持：</strong> 利用 <code>fmtstr_payload</code> 篡改 GOT 表或返回地址，打出 <code>system(&#39;/bin/sh&#39;)</code> 拿到 shell。</li>
-</ol>
-
+          <p>格式化字符串（Format String）漏洞相关笔记</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/07/07/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-format/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
