@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"r3tr0y.github.io","root":"/","scheme":"Pisces","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="**ROP (Return-Oriented Programming, 返回导向编程)** 是一种高级的内存漏洞利用技术。它允许攻击者在限制性环境（如 **NX&#x2F;DEP 开启**，即堆栈不可执行）下，通过劫持程序控制流，拼接程序中已有的称为 **Gadgets（代码片段）** 的指令序列，来执行任意代码。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【pdkx培训】pwn ROP相关">
+<meta property="og:url" content="http://r3tr0y.github.io/2026/07/03/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-ROP%E7%9B%B8%E5%85%B3/index.html">
+<meta property="og:site_name" content="r3tr0&#39;s blog">
+<meta property="og:description" content="**ROP (Return-Oriented Programming, 返回导向编程)** 是一种高级的内存漏洞利用技术。它允许攻击者在限制性环境（如 **NX&#x2F;DEP 开启**，即堆栈不可执行）下，通过劫持程序控制流，拼接程序中已有的称为 **Gadgets（代码片段）** 的指令序列，来执行任意代码。">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-07-03T01:27:33.000Z">
+<meta property="article:modified_time" content="2026-07-10T05:53:48.000Z">
+<meta property="article:author" content="r3tr0">
+<meta property="article:tag" content="pwn">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="http://r3tr0y.github.io/2026/07/03/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-ROP%E7%9B%B8%E5%85%B3/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+
+  <title>【pdkx培训】pwn ROP相关 | r3tr0's blog</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="stylesheet" href="/css/prism.css" type="text/css"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">r3tr0's blog</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>Categories</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+  <a href="https://github.com/r3tr0y" class="github-corner" title="Follow me on GitHub" aria-label="Follow me on GitHub" rel="noopener" target="_blank"><svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="http://r3tr0y.github.io/2026/07/03/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-ROP%E7%9B%B8%E5%85%B3/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="r3tr0">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="r3tr0's blog">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          【pdkx培训】pwn ROP相关
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+
+              <time title="Created: 2026-07-03 09:27:33" itemprop="dateCreated datePublished" datetime="2026-07-03T09:27:33+08:00">2026-07-03</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">Edited on</span>
+                <time title="Modified: 2026-07-10 13:53:48" itemprop="dateModified" datetime="2026-07-10T13:53:48+08:00">2026-07-10</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">In</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/note/" itemprop="url" rel="index"><span itemprop="name">note</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">Views: </span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span><br>
+            <span class="post-meta-item" title="Symbols count in article">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">Symbols count in article: </span>
+              <span>2.2k</span>
+            </span>
+            <span class="post-meta-item" title="Reading time">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">Reading time &asymp;</span>
+              <span>2 mins.</span>
+            </span>
+            <div class="post-description">**ROP (Return-Oriented Programming, 返回导向编程)** 是一种高级的内存漏洞利用技术。它允许攻击者在限制性环境（如 **NX/DEP 开启**，即堆栈不可执行）下，通过劫持程序控制流，拼接程序中已有的称为 **Gadgets（代码片段）** 的指令序列，来执行任意代码。</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <h1 id="PWN-ROP-Return-Oriented-Programming-学习笔记"><a href="#PWN-ROP-Return-Oriented-Programming-学习笔记" class="headerlink" title="PWN ROP (Return-Oriented Programming) 学习笔记"></a>PWN ROP (Return-Oriented Programming) 学习笔记</h1><h2 id="1-什么是-ROP？"><a href="#1-什么是-ROP？" class="headerlink" title="1. 什么是 ROP？"></a>1. 什么是 ROP？</h2><p><strong>ROP (Return-Oriented Programming, 返回导向编程)</strong> 是一种高级的内存漏洞利用技术。它允许攻击者在限制性环境（如 <strong>NX&#x2F;DEP 开启</strong>，即堆栈不可执行）下，通过劫持程序控制流，拼接程序中已有的称为 <strong>Gadgets（代码片段）</strong> 的指令序列，来执行任意代码。</p>
+<h2 id="2-核心原理"><a href="#2-核心原理" class="headerlink" title="2. 核心原理"></a>2. 核心原理</h2><p>• <strong>劫持 EIP&#x2F;RIP</strong>：通过栈溢出等漏洞覆盖函数的返回地址。</p>
+<p>• <strong>利用 Gadgets</strong>：Gadget 是程序或依赖库（如 libc）中已存在的、以 <code>ret</code> (Return) 指令结尾的代码片段（例如 <code>pop rdi; ret</code>）。</p>
+<p>• <strong>控制流串联</strong>：当一个 Gadget 执行完 <code>ret</code> 时，它会从栈顶弹出下一个地址并跳转。通过在栈上精心布置一系列 Gadgets 的地址和参数，就能像多米诺骨牌一样连续执行，最终达到调用 <code>system(&quot;/bin/sh&quot;)</code> 等目的。</p>
+<h2 id="3-常见-ROP-链构建步骤"><a href="#3-常见-ROP-链构建步骤" class="headerlink" title="3. 常见 ROP 链构建步骤"></a>3. 常见 ROP 链构建步骤</h2><h3 id="Linux-x86-32位"><a href="#Linux-x86-32位" class="headerlink" title="Linux x86 (32位)"></a>Linux x86 (32位)</h3><p>• <strong>传参方式</strong>：通过栈传参。</p>
+<p>• <strong>栈布局</strong>：<code>[ Gadget地址 ] -&gt; [ 伪造的返回地址 ] -&gt; [ 参数1 ] -&gt; [ 参数2 ]</code></p>
+<p>• <strong>示例</strong>：调用 <code>system(&quot;/bin/sh&quot;)</code></p>
+<p> • 栈布局：<code>[ system_addr ] + [ exit_addr (任意4字节) ] + [ bin_sh_addr ]</code></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">[ 垃圾数据 / 填充栈空间 ] -&gt; 覆盖到 main 函数的 return address 之前</span><br><span class="line">[ system 函数的地址 ]    -&gt; main 函数 ret 时跳转到这里</span><br><span class="line">[ 4字节的任意返回地址 ]   -&gt; system 函数执行完后要返回的地址（可填入 exit 函数或 AAAA）</span><br><span class="line">[ &quot;/bin/sh&quot; 字符串的地址 ] -&gt; system 函数会去这个位置读取它的第一个参数</span><br></pre></td></tr></table></figure>
+
+
+
+
+
+<p>使用 <code>int 0x80</code> 的 ROP 链构建 (Linux x86 系统调用)</p>
+<p>在 Linux x86 (32位) 中，除了直接调用 <code>system</code> 等 libc 函数外，还可以利用 <code>int 0x80</code> 指令直接触发<strong>系统调用 (Syscall)</strong>。例如，通过调用 <code>sys_execve</code> 来执行 <code>/bin/sh</code>。</p>
+<p>• <strong>核心寄存器分配</strong>：</p>
+<p> • <code>EAX</code>：系统调用号 (对于 <code>sys_execve</code>，其编号为 <code>0xb</code> 即 11)</p>
+<p> • <code>EBX</code>：第一个参数，指向字符串 <code>/bin/sh</code> 的地址</p>
+<p> • <code>ECX</code>：第二个参数，<code>argv</code> 指针 (通常设为 0)</p>
+<p> • <code>EDX</code>：第三个参数，<code>envp</code> 指针 (通常设为 0)</p>
+<p>• <strong>需要寻找的 Gadgets</strong>：</p>
+<p> • <code>pop eax; ret</code></p>
+<p> • <code>pop ebx; pop ecx; pop edx; ret</code> (或者分开的 pop 指令)</p>
+<p> • <code>int 0x80; ret</code> 或单独的 <code>int 0x80</code></p>
+<p>• <strong>栈布局示例</strong>：</p>
+<ol>
+<li><code>[ pop_eax_ret_addr ]</code></li>
+<li><code>[ 0xb ]</code> (赋给 EAX)</li>
+<li><code>[ pop_ebx_ecx_edx_ret_addr ]</code></li>
+<li><code>[ bin_sh_addr ]</code> (赋给 EBX)</li>
+<li><code>[ 0 ]</code> (赋给 ECX)</li>
+<li><code>[ 0 ]</code> (赋给 EDX)</li>
+<li><code>[ int_0x80_addr ]</code> (触发系统调用)</li>
+</ol>
+<h3 id="Linux-x64-64位"><a href="#Linux-x64-64位" class="headerlink" title="Linux x64 (64位)"></a>Linux x64 (64位)</h3><p>• <strong>传参方式</strong>：优先通过寄存器传参（RDI, RSI, RDX, RCX, R8, R9）。</p>
+<p>• <strong>栈布局</strong>：需要先找到控制寄存器的 Gadget。</p>
+<p>• <strong>示例</strong>：调用 <code>system(&quot;/bin/sh&quot;)</code></p>
+<p> • 需要寻找：<code>pop rdi; ret</code></p>
+<p> • 栈布局：</p>
+<ol>
+<li><code>[ pop_rdi_ret_addr ]</code></li>
+<li><code>[ bin_sh_addr ]</code> (被 pop 到 RDI)</li>
+<li><code>[ system_addr ]</code> (rdi 准备好后，ret 跳转到 system)</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">[ 垃圾数据 / 填充栈空间 ] -&gt; 覆盖到 main 函数的 return address 之前</span><br><span class="line">[ pop rdi; ret 处的地址 ] -&gt; main 函数 ret 时，会跳转到这里执行 pop rdi</span><br><span class="line">[ &quot;/bin/sh&quot; 字符串的地址 ] -&gt; pop rdi 恰好把这个地址弹入 rdi 寄存器</span><br><span class="line">[ system 函数的地址 ]    -&gt; pop 之后紧接着的 ret，会跳转到 system 执行</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="4-常用工具"><a href="#4-常用工具" class="headerlink" title="4. 常用工具"></a>4. 常用工具</h2><p>• <strong>寻找 Gadgets</strong>：</p>
+<p> • <code>ROPgadget --binary ./pwn_me --only &quot;pop|ret&quot;</code></p>
+<p> • <code>ropper --file ./pwn_me --search &quot;pop rdi&quot;</code></p>
+<p>• <strong>脚本编写</strong>：使用 Python 的 <code>pwntools</code> 库进行自动化 payload 构建。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br><span class="line"></span><br><span class="line"><span class="comment"># standard pwntools ROP usage</span></span><br><span class="line"></span><br><span class="line">elf = ELF(<span class="string">&#x27;./pwn_me&#x27;</span>)</span><br><span class="line"></span><br><span class="line">rop = ROP(elf)</span><br><span class="line"></span><br><span class="line">rop.system(<span class="built_in">next</span>(elf.search(<span class="string">b&#x27;/bin/sh&#x27;</span>)))</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(rop.dump())</span><br></pre></td></tr></table></figure>
+
+<h2 id="5-绕过防护-如-ASLR"><a href="#5-绕过防护-如-ASLR" class="headerlink" title="5. 绕过防护 (如 ASLR)"></a>5. 绕过防护 (如 ASLR)</h2><p>若开启了 ASLR（地址空间布局随机化），每次运行基址都会改变。</p>
+<p>• <strong>解法</strong>：先利用 ROP 调用 <code>puts(got[&#39;puts&#39;])</code> 或 <code>write(1, got[&#39;read&#39;], ...)</code> 泄露某个函数的运行时绝对地址。</p>
+<p>• <strong>计算基址</strong>：<code>libc_base = leaked_addr - libc.sym[&#39;puts&#39;]</code></p>
+<p>• <strong>二次利用</strong>：计算出 <code>system</code> 和 <code>/bin/sh</code> 的真实地址后，重新触发漏洞执行 ROP。</p>
+
+    </div>
+
+    
+    
+    
+        
+
+<div>
+<ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>Post author:  </strong>r3tr0
+  </li>
+  <li class="post-copyright-link">
+    <strong>Post link: </strong>
+    <a href="http://r3tr0y.github.io/2026/07/03/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-ROP%E7%9B%B8%E5%85%B3/" title="【pdkx培训】pwn ROP相关">http://r3tr0y.github.io/2026/07/03/【pdkx培训】pwn-ROP相关/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>Copyright Notice:  </strong>All articles in this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> unless stating additionally.
+  </li>
+</ul>
+</div>
+
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/pwn/" rel="tag"># pwn</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/06/12/Cloudflare%E8%BE%B9%E7%BC%98%E7%BD%91%E7%BB%9C%E4%BB%A3%E7%90%86%E7%9A%84%E9%83%A8%E7%BD%B2%E6%96%B9%E6%A1%88%EF%BC%88%E5%BC%80%E6%BA%90%E5%85%8D%E8%B4%B9%E7%A7%91%E5%AD%A6%E4%B8%8A%E7%BD%91%EF%BC%89/" rel="prev" title="Cloudflare边缘网络代理的部署方案（开源免费科学上网）">
+      <i class="fa fa-chevron-left"></i> Cloudflare边缘网络代理的部署方案（开源免费科学上网）
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/2026/07/06/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-tips/" rel="next" title="【pdkx培训】pwn tips">
+      【pdkx培训】pwn tips <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+      
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+        
+              <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#PWN-ROP-Return-Oriented-Programming-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0"><span class="nav-number">1.</span> <span class="nav-text">PWN ROP (Return-Oriented Programming) 学习笔记</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%BB%80%E4%B9%88%E6%98%AF-ROP%EF%BC%9F"><span class="nav-number">1.1.</span> <span class="nav-text">1. 什么是 ROP？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E6%A0%B8%E5%BF%83%E5%8E%9F%E7%90%86"><span class="nav-number">1.2.</span> <span class="nav-text">2. 核心原理</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E5%B8%B8%E8%A7%81-ROP-%E9%93%BE%E6%9E%84%E5%BB%BA%E6%AD%A5%E9%AA%A4"><span class="nav-number">1.3.</span> <span class="nav-text">3. 常见 ROP 链构建步骤</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#Linux-x86-32%E4%BD%8D"><span class="nav-number">1.3.1.</span> <span class="nav-text">Linux x86 (32位)</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Linux-x64-64%E4%BD%8D"><span class="nav-number">1.3.2.</span> <span class="nav-text">Linux x64 (64位)</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E5%B8%B8%E7%94%A8%E5%B7%A5%E5%85%B7"><span class="nav-number">1.4.</span> <span class="nav-text">4. 常用工具</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E7%BB%95%E8%BF%87%E9%98%B2%E6%8A%A4-%E5%A6%82-ASLR"><span class="nav-number">1.5.</span> <span class="nav-text">5. 绕过防护 (如 ASLR)</span></a></li></ol></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">r3tr0</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">33</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">categories</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">5</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license motion-element" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="/images/cc-by-nc-sa.svg" alt="Creative Commons"></a>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  
+  <script>
+  (function() {
+    var checkToc = setInterval(function() {
+      // 检查加密容器是否存在
+      var content = document.getElementById('hexo-blog-encrypt');
+      var toc = document.getElementById('toc-div');
+      
+      if (content) {
+        // 如果内容容器存在，且不是隐藏状态（即已解密）
+        if (content.style.display !== 'none') {
+          if (toc) {
+            toc.style.display = 'block';
+            // 同时触发 NexT 的侧边栏标签切换逻辑，确保 TOC 标签是激活状态
+            var tocLi = document.querySelector('.sidebar-nav-toc');
+            if (tocLi) tocLi.click(); 
+          }
+          clearInterval(checkToc);
+        }
+      } else {
+        // 如果根本没有加密容器（普通文章），停止检查
+        clearInterval(checkToc);
+      }
+    }, 500);
+    setTimeout(function() { clearInterval(checkToc); }, 8000); // 8秒后自动停止
+  })();
+  </script>
+  
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">r3tr0</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-area"></i>
+    </span>
+    <span title="Symbols count total">130k</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="Reading time total">1:58</span>
+</div>
+  <div class="powered-by">Powered by <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://pisces.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Pisces</a>
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="Total Visitors">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="Total Views">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+<script>
+if (document.querySelectorAll('pre.mermaid').length) {
+  NexT.utils.getScript('//cdn.jsdelivr.net/npm/mermaid@8/dist/mermaid.min.js', () => {
+    mermaid.initialize({
+      theme    : 'forest',
+      logLevel : 3,
+      flowchart: { curve     : 'linear' },
+      gantt    : { axisFormat: '%m/%d/%Y' },
+      sequence : { actorMargin: 50 }
+    });
+  }, window.mermaid);
+}
+</script>
+
+
+  
+
+  
+
+</body>
+</html>
