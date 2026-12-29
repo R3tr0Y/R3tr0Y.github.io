@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"r3tr0y.github.io","root":"/","scheme":"Pisces","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="Here&#39;s something encrypted, password is required to continue reading.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="后渗透阶段">
+<meta property="og:url" content="http://r3tr0y.github.io/2026/09/10/%E5%90%8E%E6%B8%97%E9%80%8F%E9%98%B6%E6%AE%B5/index.html">
+<meta property="og:site_name" content="r3tr0&#39;s blog">
+<meta property="og:description" content="Here&#39;s something encrypted, password is required to continue reading.">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-09-10T05:42:35.000Z">
+<meta property="article:modified_time" content="2026-09-10T05:56:46.000Z">
+<meta property="article:author" content="r3tr0">
+<meta property="article:tag" content="ctf">
+<meta property="article:tag" content="hack">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="http://r3tr0y.github.io/2026/09/10/%E5%90%8E%E6%B8%97%E9%80%8F%E9%98%B6%E6%AE%B5/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+
+  <title>后渗透阶段 | r3tr0's blog</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="stylesheet" href="/css/prism.css" type="text/css"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">r3tr0's blog</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>Categories</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+  <a href="https://github.com/r3tr0y" class="github-corner" title="Follow me on GitHub" aria-label="Follow me on GitHub" rel="noopener" target="_blank"><svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="http://r3tr0y.github.io/2026/09/10/%E5%90%8E%E6%B8%97%E9%80%8F%E9%98%B6%E6%AE%B5/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="r3tr0">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="r3tr0's blog">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          后渗透阶段
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-09-10 13:42:35 / Modified: 13:56:46" itemprop="dateCreated datePublished" datetime="2026-09-10T13:42:35+08:00">2026-09-10</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">In</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/note/" itemprop="url" rel="index"><span itemprop="name">note</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">Views: </span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span><br>
+            <span class="post-meta-item" title="Symbols count in article">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">Symbols count in article: </span>
+              <span>969</span>
+            </span>
+            <span class="post-meta-item" title="Reading time">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">Reading time &asymp;</span>
+              <span>1 mins.</span>
+            </span>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <div class="hbe hbe-container" id="hexo-blog-encrypt" data-wpm="Oh, this is an invalid password. Check and try again, please." data-whm="OOPS, these decrypted content may changed, but you can still have a look.">
+  <script id="hbeData" type="hbeData" data-hmacdigest="4fa557178135d38b4408e47de72622ce3ffdb1c6d7326db878d5a4fc27f55332">5e598ed78f33005b1562d3f7065537b8fcad9a92770ea48c0b783091726a76db9b2310da96435d850a625b83d30c2e83756f7b8434cb17cb9100e5679a87f9cec52eb7e42cd30507424d080a3b701cab373c9180d330d913b2f23a88a5422788524c7a775751824df65e6a0bb967024d54e28cd4ea35b53193fdd2d38c55f933a5ada45e34ce5bc9b7c4b36e349724b8448944f5f4f2aa41071379de5d0d95ace7cf2b0f680d745f602d6dea2a294199a532489f6532430339022eb3515c829c879c0a081d61f500fd8e93975050d07f8d8340ac58663b29cfdcb8e79b4ab61f628a3f0c4d62120e09c067a0d054882fc57f2e59c91d1acb2bc3db755a8c5b5045a08a33607e423b2cbc4dfa5ee74a0e446bd8864a01e34e7856c2d529e3519ba868e592bdb58f371b2e007b3a1a9e88a30694e933949b33e25752ad8f725012913b9215aa53d67d634af966f98ac354058144931279cae331c031387a94c7ce2ff8b6f6f4b12d5ef9d05b7180f514422c521ce420db246e442538a4f65621e427fde0390639fb6601fbca5e1958991da708cfa533b38179c8bb23c2de32e19ed1c2561ce4d707f88a25a505043ac849206a209fc0de4d381b505ab08a662301231977ba39b651bdeb685a37ddcd30135dfcb237e1466743238b8ee30e93c64e6f5e96c6797943a87c35b92ecb7d22dde557db7cd36428fecfd4486e83e8de371c80c5f48338d7e146cfa2d8f2fd97897a704b9f756cecb6feefc5e02e4fd6b83c8be46bcf94aa105c7a267d1a58b49109c5fd970bd5b522393a1a6df7e19dbd0471a8bd7e121968414167c38c42d6d6a54142a21653a0c22cdfb682be4c11de238e7d1be4f228fa073380181bcfca6ad5d2d5743a40029f20462ed08219a20026b839205a6d1f016dafd8b0a4a76f3efa53766275a1e7139244ef6643604c208f2b9b7c24ea2254b061965fabea9a245471661f7d9626585208a224924c20ebb7ac116e2ac9bd1f779adf9c4a5b795488da4aed41516c9846eca2226f44ed4341b4e244bca2981d793fe6c436a57dce7a47b63b10f7b78e7136b77030c9167da330920657eca28cd20addcd26497135dcb7839e059198069827eac203903c24e5d90c9f52043b18a95aae6dc6c23ecbe37f0848005d43cb406c3096a8fe318fbac7af673d8124ed43a94efce595a47d7ef0b3cfeaaec1610d70dea2497288d0d7e21b5ee92b325781226424dae458336e9cc9fb7281d79c5a6108968839aa0eb8093000e73765b171ee80ff96eaa44b5f56c1d8c0084e6d9295e1e01f67b41060a3a8806620428219a7b0a9fa69624a7c87c29403a32c8b27b85994b9c221702afccae89ff06cce935a6d5dd868a774002d60f28a6cc500e188436ebeccfc6fd46dd84d4b9d0c3c16704008b3cfb4f55533a356c6549cdb1737fa6f1f22e8f752b0611fa3eae1e67abdb4aadaa4e2617799a3bd65cc265a46564fbc88c8fc5c08e629cf27b1e50aaaa4b5a351a1599ecee1be33b4487a0a1dff513585f6e881f70e1134208026c95f2c613c5a9a3f4bd23681599010075c29b5e9af4805afa72675353bec7c2ab4e8b637892ba472042b44ce728a012c7f73975e1bbf03e0037c2bd28be4495587b2736238a62f923c6c7b46820b2c6cda007c62d5c9bc241ac1696915f31330c285c3bbe97eac8fc72172f92c9f9552dbed0e233d8d00c1337e4980c74dcf7f95dde3899e87ab67f3922b6880ae5f8cefe730da1626bd3f5d53372ed676e8ed3fb8317503f71fb051cf4b8548432b47bedc996dd8c323be59091051908c597656aae03f713e48242838b1a49f208c43b55e4c8ede4f4e40a4ad83ec24bee77bf16c252a124ff7f0331d50013bf7582695b972b704ff636712ffba1d21787fe4df4a3f825851130f939a22852d3b1aa9c3ebaea2c2867a3ea9f13db14f53bbb90bd4769257233c3ff1ed1cd7da1c34c957300edab3670f194f669a0ca513bf9b5fef5a10ed9bc459afe39a7e2497d53edf11a97f890186fd9314a019d933387fff7f494e949002d165463b185245adf077400247ca906e50274f7fd7f08998759f164c3894e5b4525f744ca3003b1381e4d5513b3b1fe0d45ed5119e77a58e03706d2d17fc27d4bf7cc9def40b70d3ceffe5d3d59b0f4e570ed6b8b8ab83de3f4603dc4aa4736a49476c3402efb4f28653f0f73b24e8915650ca9fdb1ed2896df44f667b0d25496556fc6181662c7ff3ce85de07764972c41f58dec5a72af956ded73b0a739199397fcbd5932ebc27fd7a99c48962484600ba253498600e7849584a370b8e3c20672684c1531d37bd376c512867a8d78d9f4b253fee9b8d9f372d39aed2535f4dee6da639f5dae72b33be4066b6a6ceb41df5589ab3b767f25214e05feb2bef17af53f18c3a87b7f8603ec8c7f950f187264544a918ab531de101bbc3bda115df9991b84dfe0e8b50e79ce6519125513e322e852c458c747bfd2efbb7bef75923fc484040b061e1e98b8a05082ec2a3681ec07c792454c92736350ba7768da23e9cfe467d50985b8e15576041dca58e8764b4b29789cb0dafcf93b428f720915a31287242a3e684f43c3629102a72d4eadaea7fc5aea28ec3916ad91d6225ef9fa57daf560cc11087dacd1b76686cf001452b1f35ce61810c59a6ffa138c5f0ca367a88fff5dd08ad378451b9de8f728d8b4c27a7b5e1fa1825307df81b124205190f00fed5531761123d845a093be605fecea8f028cc5eb47de767598bc54c08ceb98f4739d484bf5d531476ccea97a2ea3fffbb11a07bb6cc3c20161d41dd8f2991ed0986c62b88d41ad28a8e3748cb50aa72656dc34372aa62974a4a1b3830f4b302f2ba95c1b736de88e3e1931b3d7325b056b5c654c5e66bfdf79c16257c2f03673a791daa5b50448ffcc8c5274e5dea8d7f622ac74b37e476a031bfebb4f3bee604a3a420084639bcc7a26ccbc1230d30bd9bc551876e1161df4ffdd54a39bc35ae3423ed170b73cfa56c82ab00dc453c16916d7b06bc7e5a708a190d3ac1d479895d329d7d4f3e1000777911b8e19d299e110f0ba85c307be142f305ce6cda1961009f8baef28aa25d6a2a6b6610b20e19eaa3da2ab1eab194fea93dfecbb415f1c0ac7c92eb2a5066a4e8b3696c9af1fa668d18b0d3a3204eef5415c526fafcea100d2fb000b5604244a2af95c3f2e1afa979c027d74c9d3e7f0e41d3a77771da7d24bf89c778e2bf3d913ba057b23adbe4fd4f17d80888e361ab8290207ad5e1926bd117b095b0572e94e802adad14a040e70120f5556c618dff9e8f3bb05dabd9ec532adf2c02347cee0994289fa079366885542dc45859cf8c69a3021b4cf41fd41e182e4a928f44bf03bce05695d56ca5033442acd75b8a28b211b461bbaa971c57963e3062a1ecb3d95a8a301549d15c4c2666a9f5fb73c9eaecdd25d8c830878ed74441f3276b52e0915bb4d98e32ce3a54c775e113ea33719a22d5e00eb571758a9905b8f646ac807375206a6f2f6e5b1eb174f3eb9b7f81d732eb84c6f27338a5763c8ecad9d29533e9dc65eafcf29a5cca7fa456824cbe520b3cfa7edd9a38c198ac83607a3fe13a43d7d43c4512f2bae7f772a70792ff5d81c410785e21f4ade25bb8b461b55dcc72834eaa0a18e33ec7103c966492b1235bed165fee2d807ef8c136fc8ecddfafd4c9e48fe7a1f556b88604723ea3004799db9b6851ccb9c3968e435f025ec77cf8c6ffd29c1d56f9de89334653b041c01b42707cdb24a5c7391f8ffe48b7049a14a4e3fde4c8ab82bb44a1a5c2a4326194aecba769d0e95ce7889dcdb67d43c3aced281fd3ba49163195f4f890f5185b0a3fde5747dff701e3ee689aa33b40a521c3ecd379cbfeec47868e0ceb2a254c0f1aa728042cafa0f799ee0ee130df68cdf00d3ff03aa56f8b7633306410e0c9cd9002235098dadd93a78ab23dd4b801964860d4ca86c54477dd2f0df85df23d8d01909c61601b3ff42027f11b308983d06ed0a60613de8915b952abdaa61e30177e2056041dd53d57e4d99b6f51bb594241ac7647222d6ee957821324c41fdd2bb5be46647ba0faf0f6e26d9408a3bc324f66e0db8bed2e6b113c5bc95a66dceab4146116dcb7516fda0cc982d90ac0045d3872c6afb29ef1954d182450f44ba3317ce6329e6cf8f4e9aed63802b48624d78229a10896b8cc659840fcd96941528284885d614769d3f0f75320d9d34a5f375f7d04291a9412e72f8675d9eed1802d3e57013826f848ba1737de72839b236f9d5612bae7f3d794530655866cfb893a59262e17d3edc37bb6f287c150a1d08da658cc589ba46bb8caeea67db1baebf54b066b0dfe52048e46aca17c16a7ce497f84d0a2fe7357db2ace82da269b98444560379d225ed345843df49822d3e24eb1046aea36f31851dacf6d08711a1147cb21c58ffdb14ead9e131854bc50ed4f3f39e810c2adf9a88a2bffca977f3e5113e61a5aa83898336dd860c36faf768f3e87b35a1e17dc98079b2618ed9fbf0e8fb54f14fc119cd39b110727d2dee396b7bd2d0c95a9a5049fe45e0bb0a440353b60a96a194c71b954a0c0e290d8d07c6416e35c46656ebf1d86dabc76609b6896bbe7589c3f1323c39f1e4463b54a8be2f92b4df95d4f964358d384d7bdc1dcc2a8a6a17677a1075c96ac3cc45645ea797423b5103482090c5d4585577681f0e81c4858fa662582cfeff990fca3bde22dcf698c7d27c84992b843b370c4eef0c86b901dad4a13f6dc4cbf82e115c1dd40beb62f2e8938d0479d12786966680a389ad01fbf9fe51b60deae0303db7532cc24c0612c774830c94ed59955c0ce45026cff512bcb6ece89e9f6054cad7f4eeb4736a788fde32c1ef393d720e4f1e727384a67abc82797ea2e42af6939d590fcc7903a80aa0d76789f75e57d05a2beeaf2ef2bb835a6ffd0bbf115a1467395200e6f9633ae07dfd710f1232dc77f09b5c91a8cf14fb0ba3725a809cc7588d55fc76bf2291b031c94ea8e79629ebf0d0863d283c4d910050204d6b7bebe0722db3c3b23284c6e29d4cd0958d54a688792a0e01200e62cfdea53d374597b82a7871d828c7a83c713cabd76ce241a4f7774497d607fa1712a222c208e4c3b022e4e5d864e1770503dd2b17727519431dce79100875cc2b4288b4413da9756d4528d352f1d3629383fcb0e010753634047a5e25dd16b3cd33f184e826dd7ad3ffe0965bfe57ae7c97ce296e4945c1b3c7c1154b246e11a5ed3d6c00167552083374a6e5cadd8c8a591e25d5728aa77a8e4638184bb67662f14cc8c21221f641d924b25aea065825754129692219d2b00dad72134841edd2dde6b4e6b9ead3be96573b4d68b98b7d3898f30073828c8ec247d56cb5df38ad8a59aa3d403fbea4406826a303dbd1d0357c417b3332e97e640ec587625dd3b47a824dff1fc78702cf559b49392de522e5f424884e6d75537b92ef7e49383fe037e3966ebad751cc46218ccf3e0755048427c254010e52110bf471caf0b84f293101c48b3379b2d7e6cde847a7032e2e00998dc6b08ca049ed0e060498d9320876590c0231284c2c5ef0cda450600c3f842d71797aefc876dc5ad49321feeb7cda0125de0fe15905c3ea44bb5f33c01c9eeeb9ea1e4824447d0c3a7925cfd0311e17b326d218f3f4d0d9d1a4929d57c759ab4051fb86df1b917ab499f7d3b5c1a41198ded0db6e530b6c1ca1cf245d412f0f80f68266f5f706afc4500be78877b267ad8bd87648afcdb3fe23eb71e5a845b4babbcb0036cc85ea3aa54099843e0ad2ba3483342161d95610d02a4617a5eb8f6fd769b4f59b10a04a127a5f529473e0b7f73514e6e9c0aaed8649afce32dcfa446d010504e3e8d13f766c37ca322c31e42639752aa731a91577aad9a5b5e03a349392d7471fafd936adb8ecd8cfc13c3772e016994468dca1df0390b0fac258482a6f8bc7d907ab742d72a4566fc862b329d1afaf13089b16cc92be153391607e99c3cb0a837d63a8a13fe0e655b92c8bdc665c50c2828e41f525a27b1d1d21ebd165c7a071830071e5875122dab61ece2273de3aba491cab9f5990c72fe80c72c54b2717521626c965812f428e3734ea72c5bb0bb034c1eb302ed3e0249f0ac66187166414c1ae54ec27cd373025c1c7270d2d90531138eb4a91f51dc71b6803804f21fa5338f954105c5790e3b551aaee8e39fc01ff5b8df6a9e8026c460f2154977c1a1f2028e5c2ab2211fbd4bc641397a0ff3dbd95104ec9d7226957d120c9db766e0d1a2b7875f32280f0d8d1bcd47f868e79d8de55e2a53e1c0308939e4dea41c6425ed53f765e30f346bd164d2aeea0de454966cdbd2cb91fa5ea74c2afd30cab9004baa917305537aa924a723c76561dd85bef00587f8736502e166fa32ef54ba209bccb686a2453a96b943bad54202147a28edf85dd6837cec8d4463b69cf8c9b23f22a45e8e93e91a13392340335a9988240dabc2fb0f16607c67586ea92f3bd516f09afeb0fa3d643c4a033ef2314db13dfb6ed7c4bc298c7b5f6f2508e2a88a992aca55b66ffe21aa84ef0a92f6e2cef1eb4868fe49527ed6ac424350489c2c038641d8d167dabb8636308a2fa3de75335338a83b561530dd2d25474dbd77771a49f4d375210bb9b82456cf4e4355a710</script>
+  <div class="hbe hbe-content">
+    <div class="hbe hbe-input hbe-input-default">
+      <input class="hbe hbe-input-field hbe-input-field-default" type="password" id="hbePass">
+      <label class="hbe hbe-input-label hbe-input-label-default" for="hbePass">
+        <span class="hbe hbe-input-label-content hbe-input-label-content-default">请输入密码查看</span>
+      </label>
+    </div>
+  </div>
+</div>
+<script data-pjax src="/lib/hbe.js"></script><link href="/css/hbe.style.css" rel="stylesheet" type="text/css">
+    </div>
+
+    
+    
+    
+        
+
+<div>
+<ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>Post author:  </strong>r3tr0
+  </li>
+  <li class="post-copyright-link">
+    <strong>Post link: </strong>
+    <a href="http://r3tr0y.github.io/2026/09/10/%E5%90%8E%E6%B8%97%E9%80%8F%E9%98%B6%E6%AE%B5/" title="后渗透阶段">http://r3tr0y.github.io/2026/09/10/后渗透阶段/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>Copyright Notice:  </strong>All articles in this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> unless stating additionally.
+  </li>
+</ul>
+</div>
+
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ctf/" rel="tag"># ctf</a>
+              <a href="/tags/hack/" rel="tag"># hack</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/08/14/%E3%80%90pdkx%E5%9F%B9%E8%AE%AD%E3%80%91pwn-static/" rel="prev" title="【pdkx培训】pwn static编译">
+      <i class="fa fa-chevron-left"></i> 【pdkx培训】pwn static编译
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/2026/12/29/%E3%80%90CTF-%E5%8F%96%E8%AF%81%E3%80%91MiniFS-1-%E5%BE%AE%E5%9E%8B%E5%8D%B7%E5%AE%97%E5%8F%96%E8%AF%81/" rel="next" title="【CTF-取证】MiniFS/1 微型卷宗取证">
+      【CTF-取证】MiniFS/1 微型卷宗取证 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+      
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+        
+              <div id="toc-div" class="post-toc animated" style="display:none"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%86%85%E7%BD%91%E4%BB%A3%E7%90%86"><span class="nav-number">1.</span> <span class="nav-text">内网代理</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#Stowaway"><span class="nav-number">1.1.</span> <span class="nav-text">Stowaway</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><span class="nav-number">1.1.1.</span> <span class="nav-text">使用方法</span></a></li></ol></li></ol></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">r3tr0</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">38</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">categories</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">6</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license motion-element" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="/images/cc-by-nc-sa.svg" alt="Creative Commons"></a>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  
+  <script>
+  (function() {
+    var checkToc = setInterval(function() {
+      // 检查加密容器是否存在
+      var content = document.getElementById('hexo-blog-encrypt');
+      var toc = document.getElementById('toc-div');
+      
+      if (content) {
+        // 如果内容容器存在，且不是隐藏状态（即已解密）
+        if (content.style.display !== 'none') {
+          if (toc) {
+            toc.style.display = 'block';
+            // 同时触发 NexT 的侧边栏标签切换逻辑，确保 TOC 标签是激活状态
+            var tocLi = document.querySelector('.sidebar-nav-toc');
+            if (tocLi) tocLi.click(); 
+          }
+          clearInterval(checkToc);
+        }
+      } else {
+        // 如果根本没有加密容器（普通文章），停止检查
+        clearInterval(checkToc);
+      }
+    }, 500);
+    setTimeout(function() { clearInterval(checkToc); }, 8000); // 8秒后自动停止
+  })();
+  </script>
+  
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">r3tr0</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-area"></i>
+    </span>
+    <span title="Symbols count total">160k</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="Reading time total">2:26</span>
+</div>
+  <div class="powered-by">Powered by <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://pisces.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Pisces</a>
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="Total Visitors">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="Total Views">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+<script>
+if (document.querySelectorAll('pre.mermaid').length) {
+  NexT.utils.getScript('//cdn.jsdelivr.net/npm/mermaid@8/dist/mermaid.min.js', () => {
+    mermaid.initialize({
+      theme    : 'forest',
+      logLevel : 3,
+      flowchart: { curve     : 'linear' },
+      gantt    : { axisFormat: '%m/%d/%Y' },
+      sequence : { actorMargin: 50 }
+    });
+  }, window.mermaid);
+}
+</script>
+
+
+  
+
+  
+
+</body>
+</html>
